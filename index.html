@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CNC Web Controller</title>
+    <meta name="description" content="Web-based control interface for LinuxCNC machines">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap"
+        rel="stylesheet">
+
+    <link rel="stylesheet" href="css/variables.css">
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/layout.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/pages.css">
+</head>
+
+<body>
+
+    <div class="app-wrapper">
+
+        <!-- ========== HEADER ========== -->
+        <header class="app-header">
+            <nav class="navigation-pills" id="main-navigation">
+                <button class="navigation-pill is-active" data-page="dashboard">Dashboard</button>
+                <button class="navigation-pill" data-page="files">Files</button>
+                <button class="navigation-pill" data-page="controls">Controls</button>
+                <button class="navigation-pill" data-page="gcode">G-Code</button>
+                <button class="navigation-pill" data-page="logs">Logs</button>
+            </nav>
+        </header>
+
+        <!-- ========== PAGE: DASHBOARD ========== -->
+        <section class="page-section is-active" id="page-dashboard">
+            <div class="bento-grid">
+
+                <!-- Stat cards row -->
+                <div class="card dashboard-stat-card">
+                    <div class="card-header">Status <span class="badge badge-success"
+                            id="dashboard-status-badge">IDLE</span></div>
+                    <div class="stat-value stat-value-green" id="dashboard-status-text"
+                        style="font-size: var(--font-size-2xl);">IDLE</div>
+                    
+                    <div style="display: flex; gap: 12px; margin-top: 12px; font-size: 0.85rem; font-weight: 500; color: var(--color-text-muted);">
+                        <span id="ind-estop" style="display: flex; align-items: center; gap: 4px;">
+                            <span class="led-dot" style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--color-brand-red);"></span> E-STOP
+                        </span>
+                        <span id="ind-power" style="display: flex; align-items: center; gap: 4px;">
+                            <span class="led-dot" style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--color-surface-alt);"></span> POWER
+                        </span>
+                        <span id="ind-homed-x" style="display: flex; align-items: center; gap: 4px;">
+                            <span class="led-dot" style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--color-surface-alt);"></span> X
+                        </span>
+                        <span id="ind-homed-y" style="display: flex; align-items: center; gap: 4px;">
+                            <span class="led-dot" style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--color-surface-alt);"></span> Y
+                        </span>
+                        <span id="ind-homed-z" style="display: flex; align-items: center; gap: 4px;">
+                            <span class="led-dot" style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--color-surface-alt);"></span> Z
+                        </span>
+                    </div>
+                </div>
+
+                <div class="card dashboard-stat-card">
+                    <div class="card-header">Spindle</div>
+                    <div class="stat-value"><span id="dashboard-spindle-value">1200</span><span
+                            class="stat-unit">rpm</span></div>
+                </div>
+
+                <div class="card dashboard-stat-card">
+                    <div class="card-header">Feed Rate</div>
+                    <div class="stat-value"><span id="dashboard-feed-value">250</span><span
+                            class="stat-unit">mm/min</span></div>
+                </div>
+
+                <div class="card dashboard-stat-card">
+                    <div class="card-header">Progress</div>
+                    <div class="stat-value"><span id="dashboard-progress-value">60</span><span
+                            class="stat-unit">%</span></div>
+                    <div class="progress-bar-track">
+                        <div class="progress-bar-fill" id="dashboard-progress-bar" style="width: 60%"></div>
+                    </div>
+                </div>
+
+                <!-- DRO + Controls -->
+                <div class="card grid-span-2">
+                    <div class="card-header">Position (DRO)</div>
+                    <div class="dro-display">
+                        <div class="dro-row">
+                            <span class="dro-axis-label">X</span>
+                            <span class="dro-axis-value" id="dashboard-dro-x">-0.059800</span>
+                        </div>
+                        <div class="dro-row">
+                            <span class="dro-axis-label">Y</span>
+                            <span class="dro-axis-value" id="dashboard-dro-y">0.004000</span>
+                        </div>
+                        <div class="dro-row">
+                            <span class="dro-axis-label">Z</span>
+                            <span class="dro-axis-value" id="dashboard-dro-z">-0.006000</span>
+                        </div>
+                    </div>
+                    <div class="button-group">
+                        <button class="control-button control-button-start" id="dashboard-btn-start">Start</button>
+                        <button class="control-button control-button-pause" id="dashboard-btn-pause">Pause</button>
+                        <button class="control-button control-button-stop" id="dashboard-btn-stop">Stop</button>
+                    </div>
+                </div>
+
+                <!-- G-Code preview -->
+                <div class="card grid-span-2">
+                    <div class="card-header">G-Code Preview <span class="badge badge-accent"
+                            id="dashboard-gcode-filename">No file loaded</span></div>
+                    <div class="gcode-viewer" id="dashboard-gcode-preview">
+                        <div><span class="gcode-line-number"> 1</span><span class="gcode-comment">; No file
+                                loaded</span></div>
+                        <div><span class="gcode-line-number"> 2</span><span class="gcode-comment">; Upload a G-code file
+                                to preview it here</span></div>
+                    </div>
+                </div>
+
+                <!-- Files -->
+                <div class="card grid-span-2">
+                    <div class="card-header">Files <span class="badge badge-accent" id="dashboard-file-count">0
+                            files</span></div>
+                    <div id="dashboard-file-list">
+                        <div class="file-list-row">
+                            <span class="file-meta">No files uploaded yet</span>
+                        </div>
+                    </div>
+                    <div class="upload-zone" id="dashboard-upload-zone" style="margin-top: var(--space-sm);">
+                        Drop G-code files here
+                    </div>
+                </div>
+
+                <!-- Machine Power -->
+                <div class="card grid-span-2">
+                    <div class="card-header">Machine Power</div>
+                    <div class="button-group">
+                        <button class="control-button control-button-stop" id="dashboard-btn-toggle-estop">Toggle E-Stop</button>
+                        <button class="control-button control-button-start" id="dashboard-btn-power-on">Power On</button>
+                    </div>
+                    <div class="button-group" style="margin-top: var(--space-sm);">
+                        <button class="control-button" id="dashboard-btn-home-x" style="background: rgba(220, 60, 60, 0.15); color: #dc3c3c; border: 1px solid rgba(220, 60, 60, 0.3);">Home X</button>
+                        <button class="control-button" id="dashboard-btn-home-y" style="background: rgba(60, 180, 75, 0.15); color: #2ba84a; border: 1px solid rgba(60, 180, 75, 0.3);">Home Y</button>
+                        <button class="control-button" id="dashboard-btn-home-z" style="background: rgba(60, 100, 220, 0.15); color: #3c64dc; border: 1px solid rgba(60, 100, 220, 0.3);">Home Z</button>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ========== PAGE: FILES ========== -->
+        <section class="page-section" id="page-files">
+            <div class="card files-upload-area">
+                <div class="card-header">Upload G-Code Files</div>
+                <div class="upload-zone files-upload-zone-large" id="files-upload-zone">
+                    <span class="upload-zone-icon">^</span>
+                    <div>Drag and drop G-code files here, or click to browse</div>
+                    <div class="upload-zone-hint">Supported formats: .nc, .gcode, .ngc, .tap</div>
+                </div>
+                <input type="file" id="files-input" accept=".nc,.gcode,.ngc,.tap" multiple hidden>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    Uploaded Files
+                    <span class="badge badge-accent" id="files-total-count">0 files</span>
+                </div>
+                <table class="data-table" id="files-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Size</th>
+                            <th>Date</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="files-table-body">
+                        <tr>
+                            <td colspan="5"
+                                style="text-align: center; color: var(--color-text-muted); padding: var(--space-3xl);">
+                                No files uploaded yet
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ========== PAGE: CONTROLS ========== -->
+        <section class="page-section" id="page-controls">
+            <div class="two-column-grid" style="margin-bottom: var(--space-lg);">
+
+                <!-- Jog Controls -->
+                <div class="card">
+                    <div class="card-header">Jog Controls</div>
+                    <div class="controls-jog-section">
+                        <!-- X/Y Pad -->
+                        <div>
+                            <div class="jog-pad">
+                                <div></div>
+                                <button class="jog-button" data-axis="Y" data-direction="1">+Y</button>
+                                <div></div>
+                                <button class="jog-button" data-axis="X" data-direction="-1">-X</button>
+                                <button class="jog-button jog-button-center">JOG</button>
+                                <button class="jog-button" data-axis="X" data-direction="1">+X</button>
+                                <div></div>
+                                <button class="jog-button" data-axis="Y" data-direction="-1">-Y</button>
+                                <div></div>
+                            </div>
+                        </div>
+
+                        <!-- Z Axis -->
+                        <div class="jog-z-controls">
+                            <button class="jog-z-button" data-axis="Z" data-direction="1">+Z</button>
+                            <div class="jog-z-label">Z</div>
+                            <button class="jog-z-button" data-axis="Z" data-direction="-1">-Z</button>
+                        </div>
+                    </div>
+
+                    <!-- Step Size -->
+                    <div style="margin-top: var(--space-xl);">
+                        <div class="card-header">Step Size (mm)</div>
+                        <div class="step-size-group" id="step-size-selector">
+                            <button class="step-size-option" data-step="0.01">0.01</button>
+                            <button class="step-size-option" data-step="0.1">0.1</button>
+                            <button class="step-size-option is-active" data-step="1">1.0</button>
+                            <button class="step-size-option" data-step="10">10.0</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Overrides & DRO -->
+                <div class="card">
+                    <div class="card-header">Overrides</div>
+                    <div class="controls-overrides-section">
+                        <div class="slider-group">
+                            <div class="slider-label">
+                                <span>Feed Override</span>
+                                <span id="controls-feed-override-value">100%</span>
+                            </div>
+                            <input type="range" class="slider-input" id="controls-feed-override" min="0" max="200"
+                                value="100">
+                        </div>
+                        <div class="slider-group">
+                            <div class="slider-label">
+                                <span>Spindle Override</span>
+                                <span id="controls-spindle-override-value">100%</span>
+                            </div>
+                            <input type="range" class="slider-input" id="controls-spindle-override" min="0" max="200"
+                                value="100">
+                        </div>
+                    </div>
+
+                    <div style="margin-top: var(--space-xl);">
+                        <div class="card-header">Position (DRO)</div>
+                        <div class="dro-display">
+                            <div class="dro-row">
+                                <span class="dro-axis-label">X</span>
+                                <span class="dro-axis-value" id="controls-dro-x">-0.059800</span>
+                            </div>
+                            <div class="dro-row">
+                                <span class="dro-axis-label">Y</span>
+                                <span class="dro-axis-value" id="controls-dro-y">0.004000</span>
+                            </div>
+                            <div class="dro-row">
+                                <span class="dro-axis-label">Z</span>
+                                <span class="dro-axis-value" id="controls-dro-z">-0.006000</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Machine Controls -->
+            <div class="card">
+                <div class="card-header">Machine Controls</div>
+                <div class="button-group">
+                    <button class="control-button control-button-start" id="controls-btn-start">Start</button>
+                    <button class="control-button control-button-pause" id="controls-btn-pause">Pause</button>
+                    <button class="control-button control-button-stop" id="controls-btn-stop">Stop</button>
+                    <button class="control-button control-button-home" id="controls-btn-home">Home</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========== PAGE: G-CODE ========== -->
+        <section class="page-section" id="page-gcode">
+            <div class="card">
+                <div class="gcode-toolbar">
+                    <div class="card-header" style="margin-bottom: 0;">G-Code Viewer</div>
+                    <select class="select-dropdown" id="gcode-file-selector">
+                        <option value="">-- Select a file --</option>
+                    </select>
+                </div>
+
+                <div class="gcode-file-info" id="gcode-file-info" style="display: none;">
+                    <div>Total Lines: <span class="gcode-file-info-value" id="gcode-total-lines">0</span></div>
+                    <div>File Size: <span class="gcode-file-info-value" id="gcode-file-size">0 KB</span></div>
+                    <div>Current Line: <span class="gcode-file-info-value" id="gcode-current-line">--</span></div>
+                </div>
+
+                <div class="gcode-viewer gcode-page-viewer" id="gcode-viewer-main">
+                    <div style="text-align: center; padding: var(--space-3xl); color: var(--color-gcode-comment);">
+                        Select a file to view its contents
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========== PAGE: LOGS ========== -->
+        <section class="page-section" id="page-logs">
+            <div class="card">
+                <div class="logs-toolbar">
+                    <div class="logs-toolbar-left">
+                        <div class="card-header" style="margin-bottom: 0;">System Logs</div>
+                        <div class="filter-pills" id="log-level-filter">
+                            <button class="filter-pill is-active" data-level="all">All</button>
+                            <button class="filter-pill" data-level="info">Info</button>
+                            <button class="filter-pill" data-level="warn">Warn</button>
+                            <button class="filter-pill" data-level="error">Error</button>
+                        </div>
+                    </div>
+                    <div class="logs-toolbar-right">
+                        <label class="logs-auto-scroll-label">
+                            Auto-scroll
+                            <span class="toggle-switch">
+                                <input type="checkbox" id="log-auto-scroll" checked>
+                                <span class="toggle-slider"></span>
+                            </span>
+                        </label>
+                        <button class="control-button control-button-stop" id="log-clear-btn"
+                            style="flex: none; padding: var(--space-sm) var(--space-lg); font-size: var(--font-size-sm);">
+                            Clear
+                        </button>
+                    </div>
+                </div>
+
+                <div class="log-console logs-console-full" id="log-console">
+                    <!-- Log entries will be rendered here by JS -->
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/dashboard.js"></script>
+    <script src="js/files.js"></script>
+    <script src="js/controls.js"></script>
+    <script src="js/gcode.js"></script>
+    <script src="js/logs.js"></script>
+
+</body>
+
+</html>
